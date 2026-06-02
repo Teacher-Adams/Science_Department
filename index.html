@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Targeted Feedback for Students — Personalised, AI-assisted feedback for each student">
+  <title>Targeted Feedback for Students</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <style>
+    :root {
+      --pur:#534AB7; --pur-l:#EEEDFE; --pur-m:#7F77DD; --pur-d:#3C3489;
+      --grn:#1D9E75; --grn-l:#E1F5EE; --grn-d:#0F6E56;
+      --amb:#BA7517; --amb-l:#FAEEDA;
+      --red:#A32D2D; --red-l:#FCEBEB;
+      --na-bg:#B5D4F4; --na-tx:#042C53; --na-bdr:#185FA5;
+      --nm-bg:#C0DD97; --nm-tx:#173404; --nm-bdr:#639922;
+      --ne-bg:#CECBF6; --ne-tx:#26215C; --ne-bdr:#534AB7;
+      --nn-bg:#D3D1C7; --nn-tx:#2C2C2A; --nn-bdr:#5F5E5A;
+      --bg:#F9F9F9; --surface:#FFFFFF;
+      --border:#E2E2E2; --border-mid:#CACACA;
+      --text:#1A1A1A; --text-sec:#555555;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text); background: var(--bg); font-size: 14px; min-height: 100vh;
+    }
+    .page { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+    /* ── Header ── */
+    .hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem; gap: 12px; flex-wrap: wrap; }
+    .hdr-title { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .hdr-sub { font-size: 13px; color: var(--text-sec); }
+
+    /* ── Progress bar ── */
+    .sbar { display: flex; gap: 3px; margin-bottom: 1.5rem; }
+    .sd { height: 3px; flex: 1; border-radius: 2px; background: var(--border); transition: background .3s; }
+    .sd.done { background: var(--grn); } .sd.act { background: var(--pur); }
+
+    /* ── Cards ── */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: .875rem; }
+    .card-title { font-size: 15px; font-weight: 600; margin-bottom: .875rem; }
+
+    /* ── Selection buttons ── */
+    .sel-grid { display: grid; gap: 10px; }
+    .sel-grid.c2 { grid-template-columns: 1fr 1fr; }
+    .sel-btn {
+      border: 1.5px solid var(--border-mid); border-radius: 10px; padding: .875rem 1rem;
+      cursor: pointer; background: var(--surface); text-align: left;
+      font-family: inherit; transition: all .15s; display: block; width: 100%;
+    }
+    .sel-btn:hover { border-color: var(--pur-m); background: var(--pur-l); }
+    .sel-btn:focus-visible { outline: 2px solid var(--pur); outline-offset: 2px; }
+    .sel-btn[aria-pressed="true"] {
+      border: 2.5px solid var(--pur); background: var(--pur-l);
+      box-shadow: 0 0 0 3px rgba(83,74,183,.15);
+    }
+    .sel-btn[aria-pressed="true"] .sel-icon { color: var(--pur-d); }
+    .sel-btn[aria-pressed="true"] .sel-lb { color: var(--pur-d); }
+    .sel-btn[aria-pressed="true"]::after {
+      content: '✓ Selected'; display: inline-block; margin-top: 6px;
+      font-size: 11px; font-weight: 500; background: var(--pur); color: #fff;
+      padding: 2px 8px; border-radius: 10px;
+    }
+    .sel-btn .sel-icon { font-size: 20px; color: var(--pur-m); margin-bottom: 4px; display: block; }
+    .sel-btn .sel-lb { font-size: 13px; font-weight: 500; display: block; }
+    .sel-btn .sel-sub { font-size: 11px; color: var(--text-sec); margin-top: 2px; display: block; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid var(--border-mid); border-radius: 8px; padding: 7px 14px;
+      cursor: pointer; background: var(--surface); font-size: 13px; color: var(--text);
+      font-family: inherit; transition: background .12s, border-color .12s; white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg); }
+    .btn:focus-visible { outline: 2px solid var(--pur); outline-offset: 2px; }
+    .btn.pri { background: var(--pur); color: #fff; border-color: var(--pur); font-weight: 500; }
+    .btn.pri:hover { background: var(--pur-d); border-color: var(--pur-d); }
+    .btn.sm { padding: 4px 9px; font-size: 12px; }
+    .btn.del { color: var(--red); border-color: #f5c5c5; }
+    .btn.del:hover { background: var(--red-l); }
+    .btn.ghost { border-color: transparent; color: var(--text-sec); }
+    .btn.ghost:hover { background: var(--bg); border-color: var(--border); }
+    .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem; }
+
+    /* ── Form ── */
+    label.fl { display: block; font-size: 12px; color: var(--text-sec); margin-bottom: 3px; margin-top: .625rem; }
+    label.fl:first-child { margin-top: 0; }
+    input[type=text], input[type=number], textarea, select {
+      font-family: inherit; font-size: 13px; color: var(--text); background: var(--surface);
+      border: 1px solid var(--border-mid); border-radius: 8px; padding: 7px 10px;
+      width: 100%; outline: none; transition: border-color .12s, box-shadow .12s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--pur); box-shadow: 0 0 0 2px var(--pur-l);
+    }
+    textarea { resize: vertical; line-height: 1.6; min-height: 80px; }
+
+    /* ── Tags ── */
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; }
+    .tag.tg { background: #EAF3DE; color: #3B6D11; }
+    .tag.tr { background: var(--red-l); color: var(--red); }
+    .tag.ta { background: var(--amb-l); color: var(--amb); }
+    .tag.na { background: var(--na-bg); color: var(--na-tx); }
+    .tag.nm { background: var(--nm-bg); color: var(--nm-tx); }
+    .tag.ne { background: var(--ne-bg); color: var(--ne-tx); }
+    .tag.nn { background: var(--nn-bg); color: var(--nn-tx); }
+
+    /* ── Ceiling grade selector ── */
+    .ceiling-row { display: flex; gap: 6px; align-items: center; margin-top: .625rem; flex-wrap: wrap; }
+    .ceiling-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 38px; border-radius: 8px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      border: 1.5px solid var(--border-mid);
+      background: var(--bg); color: var(--text-sec);
+      font-family: inherit; transition: all .15s;
+    }
+    .ceiling-btn:focus-visible { outline: 2px solid var(--pur); outline-offset: 2px; }
+    .ceiling-btn[aria-pressed="true"].ceil-E { background: var(--ne-bg); color: var(--ne-tx); border: 2px solid var(--ne-bdr); box-shadow: 0 0 0 2px rgba(83,74,183,.2); }
+    .ceiling-btn[aria-pressed="true"].ceil-M { background: var(--nm-bg); color: var(--nm-tx); border: 2px solid var(--nm-bdr); box-shadow: 0 0 0 2px rgba(99,153,34,.2); }
+    .ceiling-btn[aria-pressed="true"].ceil-A { background: var(--na-bg); color: var(--na-tx); border: 2px solid var(--na-bdr); box-shadow: 0 0 0 2px rgba(24,95,165,.2); }
+    .avail-grades { display: flex; gap: 4px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+    .gpill { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+    .gpill.gE { background: var(--ne-bg); color: var(--ne-tx); border: 1px solid var(--ne-bdr); }
+    .gpill.gM { background: var(--nm-bg); color: var(--nm-tx); border: 1px solid var(--nm-bdr); }
+    .gpill.gA { background: var(--na-bg); color: var(--na-tx); border: 1px solid var(--na-bdr); }
+    .gpill.gN { background: var(--nn-bg); color: var(--nn-tx); border: 1px solid var(--nn-bdr); }
+    .gpill.disabled { opacity: .25; filter: grayscale(.5); }
+
+    /* ── NCEA pills in scores table ── */
+    .ncea-row { display: flex; gap: 3px; justify-content: center; }
+    .npill {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 30px; border-radius: 7px;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+      border: 1.5px solid var(--border-mid);
+      background: var(--bg); color: var(--text-sec);
+      transition: all .12s; font-family: inherit;
+    }
+    .npill:hover:not(:disabled) { border-color: var(--border-mid); background: var(--surface); }
+    .npill:focus-visible { outline: 2px solid var(--pur); outline-offset: 1px; }
+    .npill:disabled { opacity: .15; cursor: not-allowed; pointer-events: none; }
+    .npill.sel-N { background: var(--nn-bg); color: var(--nn-tx); border: 2px solid var(--nn-bdr); font-weight: 700; box-shadow: 0 0 0 2px rgba(95,94,90,.2); }
+    .npill.sel-A { background: var(--na-bg); color: var(--na-tx); border: 2px solid var(--na-bdr); font-weight: 700; box-shadow: 0 0 0 2px rgba(24,95,165,.2); }
+    .npill.sel-M { background: var(--nm-bg); color: var(--nm-tx); border: 2px solid var(--nm-bdr); font-weight: 700; box-shadow: 0 0 0 2px rgba(99,153,34,.2); }
+    .npill.sel-E { background: var(--ne-bg); color: var(--ne-tx); border: 2px solid var(--ne-bdr); font-weight: 700; box-shadow: 0 0 0 2px rgba(83,74,183,.2); }
+
+    /* ── Student list ── */
+    .stu-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; margin-bottom: 5px; transition: background .1s, border .1s; }
+    .stu-item:hover { background: var(--bg); }
+    .stu-item.on { border: 1.5px solid var(--pur); background: var(--pur-l); }
+    .stu-item.dn { border-color: var(--grn); }
+    .stu-item:focus-visible { outline: 2px solid var(--pur); outline-offset: 2px; }
+    .av { width: 30px; height: 30px; border-radius: 50%; background: var(--pur-l); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; color: var(--pur); flex-shrink: 0; }
+    .av.dn { background: var(--grn-l); color: var(--grn); }
+
+    /* ── Q rows / bars ── */
+    .qrow { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; margin-bottom: 5px; }
+    .qbar { flex: 2; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .qbf { height: 100%; border-radius: 3px; }
+
+    /* ── Error items ── */
+    .eitem { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; margin-bottom: 4px; transition: background .1s, border .1s; }
+    .eitem:hover { background: var(--bg); }
+    .eitem.on { border-color: var(--pur); background: var(--pur-l); }
+    .eitem input[type=checkbox] { width: 14px; min-width: 14px; margin-top: 2px; accent-color: var(--pur); cursor: pointer; }
+
+    /* ── Feedback / prompt areas ── */
+    .fb-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .fb-wrap textarea { background: transparent; border: none; min-height: 110px; box-shadow: none; font-size: 13px; border-radius: 0; }
+    .fb-wrap textarea:focus { box-shadow: none; border: none; }
+    .fb-hint { font-size: 11px; color: var(--text-sec); padding: 3px 10px 7px; display: flex; align-items: center; gap: 4px; }
+    .prompt-box { background: var(--bg); border: 1px solid var(--pur-m); border-radius: 8px; padding: .875rem; font-size: 12px; line-height: 1.6; color: var(--text); white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; max-height: 220px; overflow-y: auto; margin-bottom: 8px; }
+
+    /* ── Stat cards ── */
+    .stat3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+    .stc { background: var(--bg); border-radius: 8px; padding: .75rem; text-align: center; border: 1px solid var(--border); }
+    .stc .n { font-size: 20px; font-weight: 600; } .stc .l { font-size: 11px; color: var(--text-sec); margin-top: 1px; }
+
+    /* ── Error groups ── */
+    .egrp { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+    .egrp-hdr { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--bg); font-size: 12px; font-weight: 500; border-bottom: 1px solid var(--border); }
+    .egrp-body { padding: 6px 8px; }
+
+    /* ── Bank tabs ── */
+    .bank-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 1rem; }
+    .btab { flex-shrink: 0; padding: 5px 12px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; background: var(--surface); color: var(--text-sec); font-family: inherit; transition: all .12s; }
+    .btab:hover { background: var(--bg); }
+    .btab.on { background: var(--pur); color: #fff; border-color: var(--pur); }
+    .btab:focus-visible { outline: 2px solid var(--pur); outline-offset: 2px; }
+
+    /* ── Misc ── */
+    .hr { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+    .sec { font-size: 11px; font-weight: 600; color: var(--text-sec); margin: 1rem 0 .375rem; text-transform: uppercase; letter-spacing: .05em; }
+    .info { padding: 8px 12px; background: var(--bg); border-radius: 8px; font-size: 12px; color: var(--text-sec); display: flex; align-items: flex-start; gap: 6px; border: 1px solid var(--border); }
+    .sv-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; background: var(--grn-l); color: var(--grn-d); border-radius: 6px; font-size: 12px; font-weight: 500; }
+    .t-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 500; background: var(--pur-l); color: var(--pur); margin-bottom: .625rem; }
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; table-layout: auto; }
+    th { font-size: 11px; color: var(--text-sec); padding: 4px 5px; text-align: center; font-weight: 500; }
+    th:first-child { text-align: left; padding-left: 8px; }
+    td { padding: 3px 4px; vertical-align: middle; }
+    td:first-child { padding-left: 8px; font-size: 13px; white-space: nowrap; }
+    .sinp { width: 44px; text-align: center; padding: 4px; font-size: 12px; }
+
+    @media (max-width: 480px) {
+      .sel-grid.c2 { grid-template-columns: 1fr; }
+      .hdr { flex-direction: column; }
+      .acts { gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="hdr">
+      <div>
+        <div class="hdr-title">Targeted Feedback for Students</div>
+        <div class="hdr-sub">Personalised, AI-assisted feedback for each student</div>
+      </div>
+      <button class="btn ghost" id="editBankBtn" aria-label="Edit error bank">
+        <i class="ti ti-database" aria-hidden="true"></i> Edit error bank
+      </button>
+    </div>
+    <div class="sbar" id="sbar" role="progressbar" aria-label="Assessment progress"></div>
+    <div id="main"></div>
+  </div>
+
+  <script>
+  const MAX_NAME=100,MAX_TOPIC=300,MAX_ERR=200,MAX_STUDENTS=60,MAX_QUESTIONS=20,MAX_MARKS=100;
+
+  const PHYSICS_TOPICS=[
+    {id:'mechanics',label:'Mechanics',icon:'ti-arrows-move',desc:'Forces, motion, energy, momentum'},
+    {id:'waves',label:'Light & Waves',icon:'ti-wave-sine',desc:'Optics, wave behaviour, EM spectrum'},
+    {id:'modern',label:'Modern Physics',icon:'ti-atom-2',desc:'Quantum, nuclear, relativity'},
+    {id:'electricity',label:'Electricity',icon:'ti-bolt',desc:'Circuits, fields, electromagnetism'},
+    {id:'practical',label:'Practical Investigation',icon:'ti-flask',desc:'NZQA practical skills & reporting'}
+  ];
+
+  const DEFAULTS={
+    junior:['Incorrect or missing units','Did not show working','Misidentified variables','Confused cause and effect','Incorrect significant figures','Missed part of question','Confused scientific vocabulary','Arithmetic error'],
+    mechanics:['Incorrect direction of vectors','Sign error in calculation','Wrong formula selected (e.g. SUVAT)','Failed to convert units (e.g. km/h to m/s)','Ignored conservation of momentum/energy','Did not resolve vectors into components','Confused mass and weight','Incorrect significant figures','Did not define symbols before using them','Arithmetic error'],
+    waves:["Confused transverse and longitudinal waves","Incorrect use of v = fλ","Wrong sign convention for lenses/mirrors","Did not apply Snell's law correctly","Confused wavelength and period","Incorrect significant figures","Did not draw ray diagrams accurately","Confused wave speed with particle speed","Arithmetic error"],
+    modern:['Confused photon energy and frequency','Incorrect use of E = hf or E = mc²','Did not convert eV to joules','Confused fission and fusion','Incorrect half-life calculation','Did not identify correct decay type','Confused atomic number and mass number','Arithmetic error'],
+    electricity:["Confused current and voltage","Incorrect application of Ohm's law","Did not account for series/parallel rules","Wrong direction of induced EMF or force","Did not use correct field formula","Confused resistance and resistivity","Forgot to square in power formula (P = I²R)","Sign error in Kirchhoff's laws","Arithmetic error"],
+    practical:['Did not identify independent/dependent variables','Failed to control all other variables','Insufficient repeat measurements','No uncertainty or error analysis','Graph not correctly drawn or labelled','Conclusion not linked to hypothesis','Did not evaluate reliability of results','Method not reproducible as written','Did not discuss sources of systematic error']
+  };
+
+  const CEILING_GRADES={E:['E','M','A','N'],M:['M','A','N'],A:['A','N']};
+
+  let BANK=null;
+  function loadBank(){
+    try{const r=localStorage.getItem('tfb-bank-v2');BANK=r?JSON.parse(r):JSON.parse(JSON.stringify(DEFAULTS));}
+    catch(e){BANK=JSON.parse(JSON.stringify(DEFAULTS));}
+  }
+  function saveBank(){
+    try{localStorage.setItem('tfb-bank-v2',JSON.stringify(BANK));}
+    catch(e){toast('Could not save to browser storage','w');}
+  }
+  function getPreset(){
+    const k=S.group==='junior'?'junior':(S.physicsTopic||'mechanics');
+    return[...(BANK[k]||DEFAULTS[k]||[])];
+  }
+
+  const S={
+    view:'main',step:1,group:null,mode:null,physicsTopic:null,
+    criteria:{E:'',M:'',A:''},
+    questions:[],students:[],
+    saved:{},selErrors:{},pending:{},
+    nextSid:0,curSid:null,dirty:false
+  };
+
+  function totalSteps(){return S.group==='senior'?7:6;}
+  function stepFn(n){
+    return S.group==='senior'
+      ?[null,sGroupMode,sTopicSelect,sNcea,sQuestions,sScores,sFeedback,sSummary][n]
+      :[null,sGroupMode,sNcea,sQuestions,sScores,sFeedback,sSummary][n];
+  }
+  function afterGroupMode(){return S.group==='senior'?go(2):S.mode==='ncea'?go(2):go(3);}
+  function afterTopic(){return S.mode==='ncea'?go(3):go(4);}
+  function afterNcea(){return S.group==='senior'?go(4):go(3);}
+  function afterQuestions(){return S.group==='senior'?go(5):go(4);}
+  function backFromQuestions(){return S.group==='senior'?go(S.mode==='ncea'?3:2):go(S.mode==='ncea'?2:1);}
+  function backFromScores(){return S.group==='senior'?go(4):go(3);}
+  function feedbackStep(){return S.group==='senior'?6:5;}
+  function summaryStep(){return S.group==='senior'?7:6;}
+
+  function go(n){S.step=n;S.view='main';draw();}
+  function esc(s){return(s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function ini(n){return(n||'').trim().split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase()||'?';}
+  function clamp(v,lo,hi){const n=parseInt(v);return isNaN(n)?lo:Math.min(hi,Math.max(lo,n));}
+  function san(s,m){return String(s||'').slice(0,m);}
+  function nceaTagClass(g){return{E:'ne',M:'nm',A:'na',N:'nn'}[g]||'nn';}
+
+  function toast(msg,t='i'){
+    let el=document.getElementById('_toast');
+    if(!el){
+      el=document.createElement('div');el.id='_toast';
+      Object.assign(el.style,{position:'fixed',bottom:'18px',left:'50%',transform:'translateX(-50%)',
+        padding:'8px 16px',borderRadius:'8px',fontSize:'13px',fontWeight:'500',zIndex:'9999',
+        transition:'opacity .3s',pointerEvents:'none',whiteSpace:'nowrap',boxShadow:'0 2px 8px rgba(0,0,0,.15)'});
+      document.body.appendChild(el);
+    }
+    el.textContent=msg;
+    el.style.background=t==='w'?'#FAEEDA':t==='e'?'#FCEBEB':'#E1F5EE';
+    el.style.color=t==='w'?'#854F0B':t==='e'?'#A32D2D':'#0F6E56';
+    el.style.opacity='1';clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity='0',2800);
+  }
+
+  window.addEventListener('beforeunload',e=>{
+    if(S.dirty){e.preventDefault();e.returnValue='You have unsaved session data. Leave anyway?';}
+  });
+
+  function draw(){
+    const sbarEl=document.getElementById('sbar');
+    const mainEl=document.getElementById('main');
+    const bankBtn=document.getElementById('editBankBtn');
+    if(S.view==='bank'){
+      sbarEl.innerHTML='';mainEl.innerHTML=sBank();bindBankEvents();
+      if(bankBtn)bankBtn.innerHTML='<i class="ti ti-arrow-left" aria-hidden="true"></i> Back to assessment';
+      return;
+    }
+    if(bankBtn)bankBtn.innerHTML='<i class="ti ti-database" aria-hidden="true"></i> Edit error bank';
+    const tot=totalSteps();
+    sbarEl.innerHTML=Array.from({length:tot},(_,i)=>{
+      const n=i+1;return`<div class="sd ${n<S.step?'done':n===S.step?'act':''}" aria-hidden="true"></div>`;
+    }).join('');
+    const fn=stepFn(S.step);
+    mainEl.innerHTML=fn?fn():`<p style="color:var(--red)">Navigation error — <button class="btn" onclick="S.step=1;draw()">Restart</button></p>`;
+    bindEvents();
+  }
+
+  // ── Validators ──
+  function valGroupMode(){
+    if(!S.group){toast('Choose a student group','w');return false;}
+    if(!S.mode){toast('Choose a scoring mode','w');return false;}
+    return true;
+  }
+  function valTopic(){if(!S.physicsTopic){toast('Select a physics topic','w');return false;}return true;}
+  function valNcea(){
+    for(const g of['E','M','A']){
+      if(!S.criteria[g].trim()){toast(`Enter the ${g==='E'?'Excellence':g==='M'?'Merit':'Achieved'} criteria`,'w');return false;}
+    }
+    const pe=parseCrit(S.criteria.E);
+    if(!pe.A&&!pe.M&&!pe.E){toast('Excellence criteria cannot require 0 of everything','w');return false;}
+    return true;
+  }
+  function valQuestions(){
+    if(!S.questions.length){toast('Add at least one question','w');return false;}
+    for(let i=0;i<S.questions.length;i++){
+      if(!S.questions[i].topic.trim()){toast(`Question ${i+1} needs a topic description`,'w');return false;}
+      if(S.mode==='ncea'&&!S.questions[i].ceiling){toast(`Question ${i+1} needs a ceiling grade (A, M or E)`,'w');return false;}
+      if(S.mode==='num'&&(S.questions[i].max<1||S.questions[i].max>MAX_MARKS)){toast(`Q${i+1} max marks must be 1–${MAX_MARKS}`,'w');return false;}
+    }
+    return true;
+  }
+  function valStudents(){if(!S.students.length){toast('Add at least one student','w');return false;}return true;}
+
+  // ── NCEA helpers ──
+  function parseCrit(str){
+    const r={A:0,M:0,E:0};
+    for(const m of(str||'').matchAll(/(\d+)\s*([AMEame])/g))r[m[2].toUpperCase()]=parseInt(m[1]);
+    return r;
+  }
+  function calcOv(s){
+    if(!s||!s.scores)return'N';
+    const c={N:0,A:0,M:0,E:0};
+    s.scores.forEach(v=>{const k=v||'N';c[k]=(c[k]||0)+1;});
+    const tA=c.A+c.M+c.E,tM=c.M+c.E,tE=c.E;
+    for(const g of['E','M','A']){
+      const cr=parseCrit(S.criteria[g]);
+      if(tA>=(cr.A||0)&&tM>=(cr.M||0)&&tE>=(cr.E||0))return g;
+    }
+    return'N';
+  }
+  function newSid(){return S.nextSid++;}
+  function availGrades(ceiling){return CEILING_GRADES[ceiling]||['A','N'];}
+  function clampScoresToCeiling(qi){
+    const ceiling=S.questions[qi]?.ceiling;if(!ceiling)return;
+    const allowed=availGrades(ceiling);
+    S.students.forEach(s=>{if(s.scores[qi]&&!allowed.includes(s.scores[qi]))s.scores[qi]='N';});
+  }
+
+  // ── Step renderers ──
+  function sGroupMode(){
+    const groups=[
+      {id:'junior',icon:'ti-microscope',lb:'Junior Science',sub:'Years 9–10'},
+      {id:'senior',icon:'ti-atom',lb:'Senior Physics',sub:'Years 11–13'}
+    ];
+    const modes=[
+      {id:'num',lb:'Numeric marks',sub:'Scores per question · overall percentage'},
+      {id:'ncea',lb:'NCEA grades',sub:'Ceiling grade per question · N/A/M/E per student · overall grade from criteria'}
+    ];
+    return`<div class="card"><div class="card-title">Student group</div>
+      <div class="sel-grid c2">${groups.map(g=>`<button class="sel-btn" onclick="S.group='${g.id}';S.physicsTopic=null;draw()" aria-pressed="${S.group===g.id}">
+        <i class="ti ${g.icon} sel-icon" aria-hidden="true"></i>
+        <span class="sel-lb">${g.lb}</span><span class="sel-sub">${g.sub}</span>
+      </button>`).join('')}</div>
+    </div>
+    <div class="card"><div class="card-title">Scoring mode</div>
+      <div class="sel-grid c2">${modes.map(m=>`<button class="sel-btn" onclick="S.mode='${m.id}';draw()" aria-pressed="${S.mode===m.id}">
+        <span class="sel-lb">${m.lb}</span><span class="sel-sub">${m.sub}</span>
+      </button>`).join('')}</div>
+    </div>
+    <div class="acts"><button class="btn pri" onclick="if(valGroupMode())afterGroupMode()">Continue →</button></div>`;
+  }
+
+  function sTopicSelect(){
+    const chips=PHYSICS_TOPICS.map(t=>`
+      <button class="sel-btn" onclick="S.physicsTopic='${t.id}';draw()" aria-pressed="${S.physicsTopic===t.id}">
+        <i class="ti ${t.icon} sel-icon" aria-hidden="true" style="font-size:18px"></i>
+        <span class="sel-lb">${t.label}</span><span class="sel-sub">${t.desc}</span>
+      </button>`).join('');
+    return`<div class="card"><div class="card-title">Physics topic area (NZQA)</div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:.875rem">Choose the topic. This loads matching errors from your error bank.</p>
+      <div class="sel-grid c2" style="gap:8px">${chips}</div>
+      <div class="info" style="margin-top:.875rem"><i class="ti ti-info-circle" aria-hidden="true"></i>Update default errors for any topic via <strong>Edit error bank</strong>.</div>
+    </div>
+    <div class="acts">
+      <button class="btn" onclick="go(1)">← Back</button>
+      <button class="btn pri" onclick="if(valTopic())afterTopic()">Continue →</button>
+    </div>`;
+  }
+
+  function sNcea(){
+    const back=S.group==='senior'?2:1;
+    return`<div class="card"><div class="card-title">NCEA overall grade criteria</div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:.875rem">Enter minimum question counts for each overall grade. Format: <strong>14A 2M 2E</strong>. Evaluated E → M → A.</p>
+      ${['E','M','A'].map(g=>{
+        const cls={E:'ne',M:'nm',A:'na'}[g];
+        const lbl={E:'Excellence',M:'Merit',A:'Achieved'}[g];
+        return`<div style="display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;margin-bottom:10px">
+          <span class="tag ${cls}" style="font-size:13px;padding:5px 0;justify-content:center;width:48px">${g}</span>
+          <div><label class="fl" for="crit-${g}" style="margin-top:0">${lbl} — minimum requirement</label>
+            <input type="text" id="crit-${g}" placeholder="e.g. 14A 2M 2E" value="${esc(S.criteria[g])}" maxlength="40" data-crit="${g}">
+          </div>
+        </div>`;}).join('')}
+      <div class="info"><i class="ti ti-info-circle" aria-hidden="true"></i>Student gets the highest grade whose threshold they fully meet.</div>
+    </div>
+    <div class="acts">
+      <button class="btn" onclick="go(${back})">← Back</button>
+      <button class="btn pri" onclick="if(valNcea())afterNcea()">Continue →</button>
+    </div>`;
+  }
+
+  function renderQErrs(qi){
+    const q=S.questions[qi];if(!q)return'';
+    return(q.errors||[]).map((e,ei)=>`
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">
+        <input type="text" value="${esc(e)}" maxlength="${MAX_ERR}" style="flex:1;font-size:12px;padding:5px 8px" aria-label="Error ${ei+1}" data-qerr="${qi}-${ei}">
+        <button class="btn sm del" data-delerr="${qi}-${ei}" aria-label="Delete this error"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </div>`).join('');
+  }
+
+  function renderCeilingSelector(qi){
+    const q=S.questions[qi];
+    const cur=q.ceiling||null;
+    const opts=[
+      {g:'E',desc:'Student can earn E, M, A or N'},
+      {g:'M',desc:'Student can earn M, A or N'},
+      {g:'A',desc:'Student can earn A or N only'}
+    ];
+    const pills=opts.map(o=>`<button class="ceiling-btn ceil-${o.g}" aria-pressed="${cur===o.g}" data-ceil="${qi}|${o.g}" title="${o.desc}">${o.g}</button>`).join('');
+    const avail=cur?availGrades(cur):[];
+    const gradePreview=['E','M','A','N'].map(g=>{
+      const active=avail.includes(g);
+      return`<span class="gpill g${g}${active?'':' disabled'}">${g}</span>`;
+    }).join('');
+    return`<div>
+      <label class="fl" style="margin-top:.75rem">Question ceiling grade — highest grade a student can achieve on this question</label>
+      <div class="ceiling-row">${pills}</div>
+      ${cur?`<div class="avail-grades" style="margin-top:8px">
+        <span style="font-size:11px;color:var(--text-sec)">Available to students:</span>
+        ${gradePreview}
+        <span style="font-size:11px;color:var(--text-sec);margin-left:4px">${cur==='E'?'(full range)':cur==='M'?'(Merit ceiling — no E)':'(Achieved ceiling — A or N only)'}</span>
+      </div>`:`<div style="margin-top:6px;font-size:11px;color:var(--text-sec)">Select a ceiling grade above.</div>`}
+    </div>`;
+  }
+
+  function sQuestions(){
+    const isNcea=S.mode==='ncea';
+    const topicObj=S.group==='senior'?PHYSICS_TOPICS.find(t=>t.id===S.physicsTopic):null;
+    const qs=S.questions.map((q,i)=>`
+      <div class="card" style="padding:1rem;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+          <span style="font-size:13px;font-weight:600;color:var(--text-sec)">Question ${i+1}${isNcea&&q.ceiling?` <span class="tag ${nceaTagClass(q.ceiling)}" style="font-size:11px;margin-left:4px">${q.ceiling}-ceiling</span>`:''}</span>
+          <button class="btn sm del" data-delq="${i}" aria-label="Delete question ${i+1}"><i class="ti ti-trash" aria-hidden="true"></i> Delete</button>
+        </div>
+        <label class="fl" for="qt-${i}" style="margin-top:0">Topic / description</label>
+        <input type="text" id="qt-${i}" value="${esc(q.topic)}" placeholder="e.g. Newton's Second Law — F = ma calculation" maxlength="${MAX_TOPIC}" data-qtopic="${i}">
+        ${isNcea
+          ? renderCeilingSelector(i)
+          : `<label class="fl" for="qm-${i}">Max marks (1–${MAX_MARKS})</label>
+             <input type="number" id="qm-${i}" value="${q.max}" min="1" max="${MAX_MARKS}" style="width:90px" data-qmax="${i}">`
+        }
+        <div class="sec">Common errors for this question</div>
+        <div id="errs-${i}">${renderQErrs(i)}</div>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <input type="text" id="newerr-${i}" placeholder="Add a common error…" maxlength="${MAX_ERR}" style="flex:1;font-size:12px;padding:5px 8px" aria-label="New error for question ${i+1}" data-addnewerr="${i}">
+          <button class="btn sm" data-adderr="${i}"><i class="ti ti-plus" aria-hidden="true"></i> Add</button>
+        </div>
+      </div>`).join('');
+    return`<div class="card"><div class="card-title">Set up questions</div>
+      ${topicObj?`<div class="t-chip"><i class="ti ${topicObj.icon}" aria-hidden="true"></i>${topicObj.label} errors loaded</div>`:''}
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:.875rem">Add each question. ${isNcea?'Set a <strong>ceiling grade</strong> (E, M, or A) — this controls which grades students can receive.':'Enter the topic and max marks.'}</p>
+      ${isNcea?`<div class="info" style="margin-bottom:.875rem"><i class="ti ti-info-circle" aria-hidden="true"></i>
+        <span><strong>E ceiling</strong> → E, M, A or N &nbsp;|&nbsp; <strong>M ceiling</strong> → M, A or N &nbsp;|&nbsp; <strong>A ceiling</strong> → A or N only</span>
+      </div>`:''}
+      ${qs}
+      ${S.questions.length<MAX_QUESTIONS?`<button class="btn" id="addQBtn" style="width:100%;justify-content:center;margin-top:4px"><i class="ti ti-plus" aria-hidden="true"></i> Add question</button>`:''}
+    </div>
+    <div class="acts">
+      <button class="btn" onclick="backFromQuestions()">← Back</button>
+      <button class="btn pri" id="continueQBtn">Continue →</button>
+    </div>`;
+  }
+
+  function sScores(){
+    const isNcea=S.mode==='ncea';
+    const qh=S.questions.map((q,i)=>{
+      const ceilBadge=isNcea&&q.ceiling?`<span style="display:block;font-size:10px;" class="tag ${nceaTagClass(q.ceiling)}">${q.ceiling}↑</span>`:'';
+      return`<th scope="col" style="min-width:${isNcea?80:50}px;padding-bottom:6px">Q${i+1}${ceilBadge}${!isNcea?`<br><span style="font-weight:400;font-size:10px">/${q.max}</span>`:''}</th>`;
+    }).join('');
+    const rows=S.students.map(s=>{
+      const cells=S.questions.map((q,qi)=>{
+        if(isNcea){
+          const cur=s.scores[qi]||'N';
+          const allowed=availGrades(q.ceiling||'A');
+          const pills=['N','A','M','E'].map(l=>{
+            const isSel=cur===l;
+            const isAllowed=allowed.includes(l);
+            if(!isAllowed)return`<button class="npill" disabled aria-hidden="true">${l}</button>`;
+            return`<button class="npill${isSel?' sel-'+l:''}" data-si="${s.sid}" data-qi="${qi}" data-l="${l}" aria-label="${esc(s.name)} Q${qi+1}: ${l}" aria-pressed="${isSel}">${l}</button>`;
+          }).join('');
+          return`<td style="text-align:center;padding:4px 2px"><div class="ncea-row">${pills}</div></td>`;
+        }
+        const val=s.scores[qi]!==null&&s.scores[qi]!==undefined?s.scores[qi]:'';
+        return`<td style="text-align:center;padding:4px 2px"><input type="number" class="sinp" min="0" max="${q.max}" value="${val}" placeholder="0" data-si="${s.sid}" data-qi="${qi}" data-max="${q.max}" aria-label="${esc(s.name)} Q${qi+1} out of ${q.max}"></td>`;
+      }).join('');
+      const ov=isNcea?calcOv(s):null;
+      const tot=!isNcea?s.scores.reduce((a,b)=>a+(Number(b)||0),0):null;
+      const mx=!isNcea?S.questions.reduce((a,q)=>a+q.max,0):0;
+      const pct=!isNcea&&mx>0?Math.round(tot/mx*100):null;
+      const grade=isNcea?`<span class="tag ${nceaTagClass(ov)}">${ov}</span>`:`<span style="font-size:12px;color:var(--text-sec)">${pct}%</span>`;
+      return`<tr><td>${esc(s.name)}</td>${cells}
+        <td style="text-align:center;padding:4px">${grade}</td>
+        <td style="padding:3px"><button class="btn sm del" data-delst="${s.sid}" aria-label="Remove ${esc(s.name)}"><i class="ti ti-trash" aria-hidden="true"></i></button></td>
+      </tr>`;
+    }).join('');
+    const legend=isNcea?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:.875rem;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:12px">
+      <span style="color:var(--text-sec);font-size:11px;font-weight:600">Grade colours:</span>
+      ${['N','A','M','E'].map(l=>`<span class="gpill g${l}">${l}</span>`).join('')}
+      <span style="color:var(--text-sec);font-size:11px;margin-left:4px">Faded = not available for that question's ceiling</span>
+    </div>`:'';
+    return`<div class="card"><div class="card-title">Enter class scores</div>
+      ${legend}
+      <div class="tbl-wrap">
+        <table aria-label="Class scores">
+          <thead><tr><th scope="col" style="text-align:left">Name</th>${qh}<th scope="col">${isNcea?'Overall':'%'}</th><th></th></tr></thead>
+          <tbody>${rows||`<tr><td colspan="${S.questions.length+3}" style="text-align:center;padding:1rem;color:var(--text-sec);font-size:13px">No students yet — add one below</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:.875rem">
+      <input type="text" id="sname" placeholder="Student name — press Enter or click Add" maxlength="${MAX_NAME}" style="flex:1" ${S.students.length>=MAX_STUDENTS?'disabled':''} aria-label="Student name">
+      <button class="btn" id="addStBtn" ${S.students.length>=MAX_STUDENTS?'disabled':''}><i class="ti ti-plus" aria-hidden="true"></i> Add</button>
+    </div>
+    <div class="acts">
+      <button class="btn" onclick="backFromScores()">← Back</button>
+      <button class="btn" onclick="copyCSV()"><i class="ti ti-copy" aria-hidden="true"></i> Copy as CSV</button>
+      <button class="btn pri" onclick="if(valStudents())go(${feedbackStep()})">Continue →</button>
+    </div>`;
+  }
+
+  function sFeedback(){
+    const isNcea=S.mode==='ncea';
+    const done=Object.keys(S.saved).length;
+    const total=S.students.length;
+    const curStu=S.curSid!=null?S.students.find(s=>s.sid===S.curSid):null;
+    const list=`<div class="stat3">
+      <div class="stc"><div class="n">${total}</div><div class="l">Students</div></div>
+      <div class="stc"><div class="n" style="color:var(--grn)">${done}</div><div class="l">Saved</div></div>
+      <div class="stc"><div class="n" style="color:var(--pur)">${total-done}</div><div class="l">Remaining</div></div>
+    </div>
+    ${S.students.map(st=>{
+      const isSel=S.curSid===st.sid,isDone=!!S.saved[st.sid];
+      const ov=isNcea?calcOv(st):null;
+      const tot=!isNcea?st.scores.reduce((a,b)=>a+(Number(b)||0),0):null;
+      const mx=!isNcea?S.questions.reduce((a,q)=>a+q.max,0):0;
+      const pct=!isNcea&&mx>0?Math.round(tot/mx*100):null;
+      const badge=isDone?'<span class="tag tg"><i class="ti ti-check" aria-hidden="true"></i> Done</span>':(isNcea?`<span class="tag ${nceaTagClass(ov)}">${ov}</span>`:`<span class="tag ${pct>=70?'tg':pct>=40?'ta':'tr'}">${pct}%</span>`);
+      return`<div class="stu-item ${isSel?'on':''} ${isDone&&!isSel?'dn':''}" onclick="pickSt(${st.sid})" tabindex="0" role="button" aria-label="${esc(st.name)}${isDone?' — saved':''}" onkeydown="if(event.key==='Enter'||event.key===' ')pickSt(${st.sid})">
+        <div class="av ${isDone?'dn':''}" aria-hidden="true">${isDone?'<i class="ti ti-check"></i>':ini(st.name)}</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500">${esc(st.name)}</div>
+          <div style="font-size:11px;color:var(--text-sec)">${isNcea?`Overall: ${ov}`:`${tot}/${mx} marks`}</div>
+        </div>${badge}
+      </div>`;
+    }).join('')}`;
+    if(!curStu)return`<div class="card"><div class="card-title">Generate feedback</div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:.875rem">Select a student to generate their feedback.</p>
+      ${list}
+    </div>
+    <div class="acts">
+      <button class="btn" onclick="go(${S.group==='senior'?5:4})">← Back to scores</button>
+      <button class="btn pri" onclick="go(${summaryStep()})">View summary →</button>
+    </div>`;
+    const ov=isNcea?calcOv(curStu):null;
+    const tot=!isNcea?curStu.scores.reduce((a,b)=>a+(Number(b)||0),0):null;
+    const mx=!isNcea?S.questions.reduce((a,q)=>a+q.max,0):0;
+    const pct=!isNcea&&mx>0?Math.round(tot/mx*100):null;
+    const qperf=S.questions.map((q,i)=>{
+      if(isNcea){
+        const gr=curStu.scores[i]||'N';
+        const bg={N:'var(--nn-bg)',A:'var(--na-bg)',M:'var(--nm-bg)',E:'var(--ne-bg)'}[gr];
+        const co={N:'var(--nn-tx)',A:'var(--na-tx)',M:'var(--nm-tx)',E:'var(--ne-tx)'}[gr];
+        const ceilTag=q.ceiling?`<span class="tag ${nceaTagClass(q.ceiling)}" style="font-size:10px;margin-left:4px">${q.ceiling}↑</span>`:'';
+        return`<div class="qrow"><span style="flex:1;font-size:12px"><strong>Q${i+1}</strong> ${esc(q.topic)}${ceilTag}</span>
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;font-size:12px;font-weight:600;background:${bg};color:${co}">${gr}</span></div>`;
+      }
+      const sc=Number(curStu.scores[i])||0;
+      const p=q.max>0?Math.round(sc/q.max*100):0;
+      const co=p>=70?'#639922':p>=40?'#BA7517':'#E24B4A';
+      return`<div class="qrow"><span style="flex:1;font-size:12px"><strong>Q${i+1}</strong> ${esc(q.topic)}</span>
+        <div class="qbar"><div class="qbf" style="width:${p}%;background:${co}"></div></div>
+        <span style="min-width:40px;text-align:right;font-weight:500;font-size:12px;color:${co}">${sc}/${q.max}</span></div>`;
+    }).join('');
+    const sid=curStu.sid;
+    const selE=S.selErrors[sid]||{};
+    const errGroups=S.questions.map((q,qi)=>{
+      if(!q.errors||!q.errors.length)return'';
+      const gr=isNcea?(curStu.scores[qi]||'N'):null;
+      const sc=!isNcea?(Number(curStu.scores[qi])||0):null;
+      const badge=isNcea?`<span class="tag ${nceaTagClass(gr)}">${gr}</span>`:`<span style="font-size:11px;color:var(--text-sec)">${sc}/${q.max}</span>`;
+      const items=q.errors.map((e,ei)=>{
+        const k=`${qi}-${ei}`;const checked=!!selE[k];
+        return`<div class="eitem ${checked?'on':''}" onclick="togErr(${sid},'${k}')" role="checkbox" aria-checked="${checked}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){togErr(${sid},'${k}');event.preventDefault()}">
+          <input type="checkbox" ${checked?'checked':''} aria-hidden="true" tabindex="-1">
+          <span style="font-size:12px">${esc(e)}</span>
+        </div>`;
+      }).join('');
+      return`<div class="egrp"><div class="egrp-hdr"><span style="flex:1">Q${qi+1} — ${esc(q.topic)}</span>${badge}</div><div class="egrp-body">${items}</div></div>`;
+    }).filter(Boolean).join('');
+    const prompt=buildPrompt(curStu);
+    const hasSaved=!!S.saved[sid];
+    const pendingTxt=S.pending[sid]||'';
+    return`<div class="card"><div class="card-title">Generate feedback</div>${list}</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem;flex-wrap:wrap;gap:8px">
+        <div class="card-title" style="margin:0">Feedback for ${esc(curStu.name)}</div>
+        ${isNcea?`<span class="tag ${nceaTagClass(ov)}" style="font-size:13px;padding:4px 10px">${ov}</span>`:`<span class="tag ${pct>=70?'tg':pct>=40?'ta':'tr'}">${pct}%</span>`}
+      </div>
+      <div class="sec">Question performance</div>${qperf}
+      <div class="hr"></div>
+      <div class="sec">Observed errors — tick all that apply</div>
+      ${errGroups||`<p style="font-size:12px;color:var(--text-sec)">No errors defined. Add them in the questions step or via the error bank.</p>`}
+      <div class="hr"></div>
+      <div class="sec">Step 1 — copy this prompt and paste into any AI</div>
+      <div class="prompt-box" aria-label="Prompt to copy">${esc(prompt)}</div>
+      <div class="acts" style="margin-top:0;margin-bottom:1rem">
+        <button class="btn pri" onclick="copyPrompt()" id="cpyBtn"><i class="ti ti-copy" aria-hidden="true"></i> Copy prompt ↗</button>
+        <span style="font-size:12px;color:var(--text-sec);align-self:center">Paste into ChatGPT, Claude, Gemini…</span>
+      </div>
+      <div class="sec">Step 2 — paste the AI's response here, edit if needed, then save</div>
+      <div class="fb-wrap">
+        <textarea id="fbtext" rows="5" aria-label="Feedback for ${esc(curStu.name)}" placeholder="Paste the AI's response here. Edit freely before saving.">${esc(pendingTxt)}</textarea>
+        <div class="fb-hint"><i class="ti ti-pencil" aria-hidden="true"></i> You can edit this before saving.</div>
+      </div>
+      <div class="acts">
+        <button class="btn pri" onclick="saveFeedback(${sid})"><i class="ti ti-device-floppy" aria-hidden="true"></i> Save to ${esc(curStu.name)}</button>
+        ${hasSaved?`<button class="btn del sm" onclick="clearSaved(${sid})"><i class="ti ti-trash" aria-hidden="true"></i> Clear saved</button>`:''}
+      </div>
+      ${hasSaved?`<div class="hr"></div>
+        <div class="sec" style="margin-top:0">Last saved feedback</div>
+        <div class="sv-badge" style="margin-bottom:.5rem"><i class="ti ti-check" aria-hidden="true"></i> Saved</div>
+        <div style="padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:13px;line-height:1.65;white-space:pre-wrap">${esc(S.saved[sid])}</div>`:''}
+    </div>
+    <div class="acts">
+      <button class="btn" onclick="go(${S.group==='senior'?5:4})">← Back to scores</button>
+      <button class="btn pri" onclick="go(${summaryStep()})">View summary →</button>
+    </div>`;
+  }
+
+  function sSummary(){
+    const isNcea=S.mode==='ncea';
+    const done=Object.keys(S.saved).length;
+    const topicObj=S.group==='senior'?PHYSICS_TOPICS.find(t=>t.id===S.physicsTopic):null;
+    const rows=S.students.map(s=>{
+      const fb=S.saved[s.sid]||'No feedback saved yet.';
+      const ov=isNcea?calcOv(s):null;
+      const tot=!isNcea?s.scores.reduce((a,b)=>a+(Number(b)||0),0):null;
+      const mx=!isNcea?S.questions.reduce((a,q)=>a+q.max,0):0;
+      const pct=!isNcea&&mx>0?Math.round(tot/mx*100):null;
+      return`<div class="card" style="margin-bottom:.625rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.625rem;flex-wrap:wrap;gap:8px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="av ${S.saved[s.sid]?'dn':''}" aria-hidden="true">${S.saved[s.sid]?'<i class="ti ti-check"></i>':ini(s.name)}</div>
+            <div><div style="font-weight:600;font-size:13px">${esc(s.name)}</div>
+              <div style="font-size:11px;color:var(--text-sec)">${isNcea?`NCEA: ${ov}`:`${tot}/${mx}`}</div>
+            </div>
+          </div>
+          ${isNcea?`<span class="tag ${nceaTagClass(ov)}">${ov}</span>`:`<span class="tag ${pct>=70?'tg':pct>=40?'ta':'tr'}">${pct}%</span>`}
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px;line-height:1.65;white-space:pre-wrap">${esc(fb)}</div>
+      </div>`;
+    }).join('');
+    return`<div class="card"><div class="card-title">Feedback summary</div>
+      <p style="font-size:13px;color:var(--text-sec)">${S.group==='junior'?'Junior Science':'Senior Physics'}${topicObj?' · '+topicObj.label:''} · ${S.mode==='ncea'?'NCEA':'Numeric'} · ${S.students.length} students · ${done}/${S.students.length} saved</p>
+      <div class="info" style="margin-top:.75rem"><i class="ti ti-info-circle" aria-hidden="true"></i>Copy all feedback and paste into your spreadsheet.</div>
+    </div>${rows}
+    <div class="acts">
+      <button class="btn" onclick="S.curSid=null;go(${feedbackStep()})">← Back</button>
+      <button class="btn pri" onclick="copyAll()" id="cpyAllBtn"><i class="ti ti-copy" aria-hidden="true"></i> Copy all feedback</button>
+    </div>`;
+  }
+
+  // ── Error bank ──
+  let bankTab='junior';
+  function sBank(){
+    const tabs=[{id:'junior',label:'Junior Science',icon:'ti-microscope'},...PHYSICS_TOPICS.map(t=>({id:t.id,label:t.label,icon:t.icon}))];
+    const errs=BANK[bankTab]||[];
+    return`<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem;flex-wrap:wrap;gap:8px">
+        <div class="card-title" style="margin:0">Error bank editor</div>
+        <span style="font-size:11px;color:var(--text-sec)">Saved to your browser automatically</span>
+      </div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:.875rem">These errors pre-fill questions when you start an assessment. Edit freely — you can also override per question during the assessment.</p>
+      <div class="bank-tabs" role="tablist">${tabs.map(t=>`<button class="btab ${bankTab===t.id?'on':''}" data-banktab="${t.id}" role="tab" aria-selected="${bankTab===t.id}"><i class="ti ${t.icon}" aria-hidden="true" style="font-size:12px;vertical-align:-1px;margin-right:3px"></i>${t.label}</button>`).join('')}</div>
+      <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--bg);font-size:12px;font-weight:600;border-bottom:1px solid var(--border)">
+          <i class="ti ${bankTab==='junior'?'ti-microscope':PHYSICS_TOPICS.find(t=>t.id===bankTab)?.icon||'ti-list'}" aria-hidden="true"></i>
+          ${bankTab==='junior'?'Junior Science':PHYSICS_TOPICS.find(t=>t.id===bankTab)?.label||''}
+          <span style="font-size:11px;font-weight:400;color:var(--text-sec)">${errs.length} errors</span>
+        </div>
+        <div style="padding:8px 10px">
+          ${errs.map((e,i)=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">
+            <input type="text" value="${esc(e)}" maxlength="${MAX_ERR}" style="flex:1;font-size:12px;padding:5px 8px" aria-label="Error ${i+1}" data-bankerr="${bankTab}|${i}">
+            <button class="btn sm del" data-delbankErr="${bankTab}|${i}" aria-label="Delete error"><i class="ti ti-x" aria-hidden="true"></i></button>
+          </div>`).join('')||`<p style="font-size:12px;color:var(--text-sec);padding:4px 0">No errors yet — add one below.</p>`}
+          <div style="display:flex;gap:6px;margin-top:8px">
+            <input type="text" id="newBankErr" placeholder="Add new error…" maxlength="${MAX_ERR}" style="flex:1;font-size:12px;padding:5px 8px" aria-label="New error text">
+            <button class="btn sm pri" id="addBankErrBtn"><i class="ti ti-plus" aria-hidden="true"></i> Add</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:.625rem"><button class="btn sm del" id="resetBankBtn"><i class="ti ti-refresh" aria-hidden="true"></i> Reset to defaults</button></div>
+    </div>
+    <div class="acts"><button class="btn pri" onclick="S.view='main';draw()">← Back to assessment</button></div>`;
+  }
+  function bindBankEvents(){
+    document.querySelectorAll('[data-banktab]').forEach(el=>el.addEventListener('click',()=>{bankTab=el.dataset.banktab;draw();}));
+    document.querySelectorAll('[data-bankerr]').forEach(el=>el.addEventListener('change',()=>{
+      const[tab,i]=el.dataset.bankerr.split('|');if(!BANK[tab])BANK[tab]=[];
+      BANK[tab][+i]=san(el.value,MAX_ERR);saveBank();
+    }));
+    document.querySelectorAll('[data-delbankErr]').forEach(el=>el.addEventListener('click',()=>{
+      const[tab,i]=el.dataset.delbankErr.split('|');if(!BANK[tab])return;
+      BANK[tab].splice(+i,1);saveBank();draw();
+    }));
+    const inp=document.getElementById('newBankErr');
+    function doAdd(){
+      const v=san(inp?.value||'',MAX_ERR).trim();if(!v){toast('Error text cannot be empty','w');return;}
+      if(!BANK[bankTab])BANK[bankTab]=[];BANK[bankTab].push(v);if(inp)inp.value='';saveBank();draw();
+    }
+    document.getElementById('addBankErrBtn')?.addEventListener('click',doAdd);
+    inp?.addEventListener('keydown',e=>{if(e.key==='Enter'){doAdd();e.preventDefault();}});
+    document.getElementById('resetBankBtn')?.addEventListener('click',()=>{
+      const lbl=bankTab==='junior'?'Junior Science':PHYSICS_TOPICS.find(t=>t.id===bankTab)?.label||bankTab;
+      if(!confirm(`Reset ${lbl} errors to defaults?`))return;
+      BANK[bankTab]=[...(DEFAULTS[bankTab]||[])];saveBank();draw();toast(`${lbl} reset to defaults`);
+    });
+  }
+
+  function bindEvents(){
+    document.querySelectorAll('[data-crit]').forEach(el=>el.addEventListener('input',()=>{S.criteria[el.dataset.crit]=san(el.value,40);}));
+    document.querySelectorAll('[data-qtopic]').forEach(el=>el.addEventListener('change',()=>{const i=+el.dataset.qtopic;if(S.questions[i])S.questions[i].topic=san(el.value,MAX_TOPIC);}));
+    document.querySelectorAll('[data-qmax]').forEach(el=>el.addEventListener('change',()=>{const i=+el.dataset.qmax;if(S.questions[i])S.questions[i].max=clamp(el.value,1,MAX_MARKS);}));
+    document.querySelectorAll('[data-qerr]').forEach(el=>el.addEventListener('change',()=>{
+      const[qi,ei]=el.dataset.qerr.split('-').map(Number);
+      if(S.questions[qi])S.questions[qi].errors[ei]=san(el.value,MAX_ERR);
+    }));
+    document.getElementById('addQBtn')?.addEventListener('click',()=>{
+      if(S.questions.length>=MAX_QUESTIONS){toast(`Maximum ${MAX_QUESTIONS} questions`,'w');return;}
+      S.questions.push({topic:'',max:5,ceiling:null,errors:getPreset()});S.dirty=true;draw();
+    });
+    document.getElementById('continueQBtn')?.addEventListener('click',()=>{if(valQuestions()){S.dirty=true;afterQuestions();}});
+    document.getElementById('addStBtn')?.addEventListener('click',addStudent);
+    document.getElementById('sname')?.addEventListener('keydown',e=>{if(e.key==='Enter')addStudent();});
+    document.getElementById('fbtext')?.addEventListener('input',()=>{if(S.curSid!=null)S.pending[S.curSid]=document.getElementById('fbtext').value;});
+    document.getElementById('editBankBtn')?.addEventListener('click',()=>{S.view=S.view==='bank'?'main':'bank';draw();});
+  }
+
+  document.addEventListener('click',e=>{
+    const pill=e.target.closest('.npill:not(:disabled)');
+    if(pill&&pill.dataset.si){
+      const sid=parseInt(pill.dataset.si),qi=parseInt(pill.dataset.qi),l=pill.dataset.l;
+      const stu=S.students.find(s=>s.sid===sid);const q=S.questions[qi];
+      if(stu&&q){const allowed=availGrades(q.ceiling||'A');if(allowed.includes(l)){stu.scores[qi]=l;S.dirty=true;draw();}}return;
+    }
+    const ceilBtn=e.target.closest('[data-ceil]');
+    if(ceilBtn){
+      const[qi,g]=ceilBtn.dataset.ceil.split('|');const idx=+qi;
+      if(S.questions[idx]){S.questions[idx].ceiling=g;clampScoresToCeiling(idx);S.dirty=true;draw();}return;
+    }
+    const delq=e.target.closest('[data-delq]');
+    if(delq){const i=+delq.dataset.delq;if(confirm(`Delete question ${i+1}?`)){S.questions.splice(i,1);S.students.forEach(s=>s.scores.splice(i,1));S.dirty=true;draw();}return;}
+    const delerr=e.target.closest('[data-delerr]');
+    if(delerr){const[qi,ei]=delerr.dataset.delerr.split('-').map(Number);if(S.questions[qi]){S.questions[qi].errors.splice(ei,1);const el=document.getElementById('errs-'+qi);if(el)el.innerHTML=renderQErrs(qi);}return;}
+    const adderr=e.target.closest('[data-adderr]');
+    if(adderr){
+      const qi=+adderr.dataset.adderr;const inp=document.getElementById('newerr-'+qi);
+      const v=san(inp?.value||'',MAX_ERR).trim();if(!v){toast('Error text cannot be empty','w');return;}
+      if(S.questions[qi]){S.questions[qi].errors.push(v);if(inp)inp.value='';const el=document.getElementById('errs-'+qi);if(el)el.innerHTML=renderQErrs(qi);}return;
+    }
+    const delst=e.target.closest('[data-delst]');
+    if(delst){
+      const sid=parseInt(delst.dataset.delst);const stu=S.students.find(s=>s.sid===sid);
+      if(stu&&confirm(`Remove ${stu.name}?`)){
+        S.students=S.students.filter(s=>s.sid!==sid);
+        delete S.saved[sid];delete S.selErrors[sid];delete S.pending[sid];
+        if(S.curSid===sid)S.curSid=null;S.dirty=true;draw();
+      }return;
+    }
+  });
+  document.addEventListener('change',e=>{
+    const sinp=e.target.closest('.sinp');
+    if(sinp){
+      const sid=parseInt(sinp.dataset.si),qi=parseInt(sinp.dataset.qi),mx=parseInt(sinp.dataset.max);
+      const stu=S.students.find(s=>s.sid===sid);
+      if(stu){stu.scores[qi]=clamp(sinp.value,0,mx);S.dirty=true;}
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&e.target.id==='sname'){addStudent();return;}
+    if(e.key==='Enter'&&e.target.dataset?.addnewerr!==undefined){
+      const qi=+e.target.dataset.addnewerr;const v=san(e.target.value||'',MAX_ERR).trim();if(!v)return;
+      if(S.questions[qi]){S.questions[qi].errors.push(v);e.target.value='';const el=document.getElementById('errs-'+qi);if(el)el.innerHTML=renderQErrs(qi);}
+      e.preventDefault();
+    }
+  });
+
+  function addStudent(){
+    const inp=document.getElementById('sname');const raw=inp?inp.value.trim():'';
+    if(!raw){toast('Enter a student name','w');return;}
+    if(S.students.length>=MAX_STUDENTS){toast(`Maximum ${MAX_STUDENTS} students`,'w');return;}
+    const name=san(raw,MAX_NAME);
+    if(S.students.some(s=>s.name.toLowerCase()===name.toLowerCase()))toast(`"${name}" already exists — added anyway`,'w');
+    const def=S.mode==='ncea'?'N':null;
+    S.students.push({sid:newSid(),name,scores:S.questions.map(()=>def)});
+    if(inp)inp.value='';S.dirty=true;draw();
+  }
+  function pickSt(sid){S.curSid=sid;if(!S.selErrors[sid])S.selErrors[sid]={};draw();}
+  function togErr(sid,key){if(!S.selErrors[sid])S.selErrors[sid]={};S.selErrors[sid][key]=!S.selErrors[sid][key];S.dirty=true;draw();}
+  function saveFeedback(sid){
+    const ta=document.getElementById('fbtext');const text=ta?ta.value.trim():'';
+    if(!text){toast('Paste the AI response first','w');return;}
+    S.saved[sid]=text;S.pending[sid]=text;S.dirty=true;toast('Feedback saved');draw();
+  }
+  function clearSaved(sid){
+    const stu=S.students.find(s=>s.sid===sid);
+    if(!confirm(`Clear saved feedback for ${stu?stu.name:'this student'}?`))return;
+    delete S.saved[sid];S.dirty=true;draw();
+  }
+
+  function buildPrompt(stu){
+    const isNcea=S.mode==='ncea',isJunior=S.group==='junior';
+    const topicObj=!isJunior?PHYSICS_TOPICS.find(t=>t.id===S.physicsTopic):null;
+    const sid=stu.sid,selE=S.selErrors[sid]||{};
+    const selList=[];
+    S.questions.forEach((q,qi)=>(q.errors||[]).forEach((e,ei)=>{if(selE[`${qi}-${ei}`])selList.push(`Q${qi+1} (${q.topic}): ${e}`);}));
+    const mx=!isNcea?S.questions.reduce((a,q)=>a+q.max,0):null;
+    const tot=!isNcea?stu.scores.reduce((a,b)=>a+(Number(b)||0),0):null;
+    const pct=!isNcea&&mx>0?Math.round(tot/mx*100):null;
+    const ov=isNcea?calcOv(stu):null;
+    const wellQ=S.questions.filter((q,i)=>isNcea?['M','E'].includes(stu.scores[i]||'N'):q.max>0&&(Number(stu.scores[i])||0)/q.max>=0.7);
+    const strugQ=S.questions.filter((q,i)=>isNcea?(stu.scores[i]||'N')==='N':q.max>0&&(Number(stu.scores[i])||0)/q.max<0.4);
+    const group=isJunior?'Junior Science':'Senior Physics';
+    const juniorFmt=`Write exactly 3 sentences — no more, no less. No bullet points, no headers.\nSentence 1: ONE specific strength, naming a topic.\nSentence 2: The MAIN area to improve, referencing a specific topic and/or error. Start with "To improve further,".\nSentence 3: ONE actionable next step. Start with "Next step:".\nSimple, clear, encouraging language.`;
+    const seniorFmt=`Write 3–4 sentences of targeted, constructive feedback. Acknowledge overall performance, highlight strengths by topic, address weaknesses and observed errors with precise scientific language${topicObj?' for '+topicObj.label:''}, then give one clear next step. Second person ("You…"). Encouraging but honest. Flowing prose, no bullet points.`;
+    return`You are a ${group}${topicObj?' ('+topicObj.label+')':''} teacher writing assessment feedback.
+Reply with ONLY the feedback text — no preamble, no intro, just the feedback itself.
+
+Student: ${stu.name}
+Result: ${isNcea?`NCEA overall: ${ov}`:`${tot}/${mx} (${pct}%)`}${topicObj?`\nTopic: ${topicObj.label}`:''}
+Questions: ${S.questions.map((q,i)=>isNcea?`Q${i+1} "${q.topic}" [${q.ceiling||'?'}-ceiling]: ${stu.scores[i]||'N'}`:`Q${i+1} "${q.topic}": ${Number(stu.scores[i])||0}/${q.max}`).join(' | ')}
+Strengths: ${wellQ.length?wellQ.map(q=>`Q${S.questions.indexOf(q)+1} (${q.topic})`).join(', '):'none'}
+Needs work: ${strugQ.length?strugQ.map(q=>`Q${S.questions.indexOf(q)+1} (${q.topic})`).join(', '):'none'}
+Observed errors: ${selList.length?selList.join(' | '):'none selected'}
+
+${isJunior?juniorFmt:seniorFmt}`;
+  }
+
+  function copyPrompt(){
+    const stu=S.curSid!=null?S.students.find(s=>s.sid===S.curSid):null;if(!stu)return;
+    copyText(buildPrompt(stu),()=>{
+      const btn=document.getElementById('cpyBtn');
+      if(btn){const o=btn.innerHTML;btn.innerHTML='<i class="ti ti-check" aria-hidden="true"></i> Copied!';setTimeout(()=>btn.innerHTML=o,2000);}
+      toast('Prompt copied — paste into your AI tool');
+    });
+  }
+  function copyCSV(){
+    if(!S.students.length){toast('No students to export','w');return;}
+    const isNcea=S.mode==='ncea';
+    const q=v=>{const s=String(v);return s.includes(',')||s.includes('"')||s.includes('\n')?'"'+s.replace(/"/g,'""')+'"':s;};
+    const hdr=[q('Name'),...S.questions.map((qn,i)=>q(`Q${i+1}${isNcea&&qn.ceiling?' ('+qn.ceiling+'-ceil)':''} ${qn.topic}`)),q('Overall')].join(',');
+    const rows=S.students.map(s=>{
+      const cells=S.questions.map((qn,i)=>isNcea?(s.scores[i]||'N'):(Number(s.scores[i])||0));
+      const mx=S.questions.reduce((a,qn)=>a+qn.max,0);
+      const tot=s.scores.reduce((a,b)=>a+(Number(b)||0),0);
+      const ov=isNcea?calcOv(s):mx>0?Math.round(tot/mx*100)+'%':'0%';
+      return[q(s.name),...cells.map(String),q(ov)].join(',');
+    });
+    copyText([hdr,...rows].join('\n'),()=>toast('Scores copied as CSV'));
+  }
+  function copyAll(){
+    if(!S.students.length){toast('No students','w');return;}
+    const isNcea=S.mode==='ncea';
+    const topicObj=S.group==='senior'?PHYSICS_TOPICS.find(t=>t.id===S.physicsTopic):null;
+    const hdr=`Targeted Feedback — ${S.group==='junior'?'Junior Science':'Senior Physics'}${topicObj?' ('+topicObj.label+')':''} — ${isNcea?'NCEA':'Numeric'}`;
+    const lines=[hdr,'='.repeat(hdr.length),''];
+    S.students.forEach(s=>{
+      const ov=isNcea?`NCEA: ${calcOv(s)}`:` ${Math.round(s.scores.reduce((a,b)=>a+(Number(b)||0),0)/Math.max(1,S.questions.reduce((a,q)=>a+q.max,0))*100)}%`;
+      lines.push(`${s.name} (${ov})`);
+      lines.push(S.saved[s.sid]||'[No feedback saved]');
+      lines.push('');
+    });
+    copyText(lines.join('\n'),()=>{
+      toast('All feedback copied — paste into your spreadsheet');
+      const btn=document.getElementById('cpyAllBtn');
+      if(btn){const o=btn.innerHTML;btn.innerHTML='<i class="ti ti-check" aria-hidden="true"></i> Copied!';setTimeout(()=>btn.innerHTML=o,2200);}
+    });
+  }
+  function copyText(text,onOk){
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(onOk).catch(()=>fbCopy(text,onOk));}
+    else fbCopy(text,onOk);
+  }
+  function fbCopy(text,onOk){
+    const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;top:-9999px;left:-9999px;opacity:0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');onOk&&onOk();}catch(e){toast('Could not auto-copy — please copy manually','w');}
+    document.body.removeChild(ta);
+  }
+
+  loadBank();
+  draw();
+  </script>
+</body>
+</html>
